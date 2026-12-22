@@ -1,0 +1,57 @@
+
+spring:
+  application:
+    name: stockflow
+
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/stockflow
+    username: stockflow
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      timeout: 5s
+
+server:
+  address: 127.0.0.1
+  port: 8081
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    com.stockflow: DEBUG
+    org.flywaydb: INFO
