@@ -50,3 +50,9 @@ backend/admin-login.json
 
 # Accidental root-level duplicate source folder
 /src/
+
+# Local frontend recovery backups
+frontend/src/*.csv-restore-backup
+frontend/src/*.day*-backup
+frontend/src/*.encoding-backup
+frontend/src/*.warehouse-backup
