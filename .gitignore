@@ -24,3 +24,29 @@ dist/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Local environment
+.env
+
+# Diagnostic and test artifacts
+*-error.txt
+*-request.json
+response.json
+login-test.json
+order-diagnostics.txt
+opening-stock-source.txt
+products-section.txt
+
+# Temporary source backups
+*.bak
+*.backup
+*.before-*
+
+# StockFlow temporary backups
+frontend/src/*.backup*
+frontend/src/*.bak
+frontend/src/*.before-*
+backend/admin-login.json
+
+# Accidental root-level duplicate source folder
+/src/
