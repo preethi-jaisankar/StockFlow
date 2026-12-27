@@ -164,14 +164,91 @@ public class InventoryCrudService {
     }
 
     public Inventory updateInventory(UUID id, Integer quantity) {
-        Inventory item = inventory.findById(id).orElseThrow(() -> new IllegalArgumentException("Inventory record not found"));
-        if (quantity == null || quantity < 0) throw new IllegalArgumentException("Quantity cannot be negative");
-        item.setQuantity(quantity);
-        return inventory.save(item);
+        if (quantity == null || quantity < 0) {
+            throw new IllegalArgumentException("Quantity cannot be negative or null");
+        }
+
+        Inventory inventoryRecord = this.inventory.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Inventory not found"));
+
+        inventoryRecord.setQuantity(quantity);
+        return this.inventory.save(inventoryRecord);
     }
 
     public void deleteInventory(UUID id) {
         if (!inventory.existsById(id)) throw new IllegalArgumentException("Inventory record not found");
         inventory.deleteById(id);
     }
-}
+
+    public Inventory adjustInventory(UUID productId, UUID warehouseId, Integer delta) {
+        if (productId == null || warehouseId == null || delta == null || delta == 0) {
+            throw new IllegalArgumentException("Product, warehouse and non-zero adjustment are required");
+        }
+
+        Inventory inventoryRecord = this.inventory
+                .findByProductAndWarehouseForUpdate(productId, warehouseId)
+                .orElseThrow(() -> new IllegalArgumentException("Inventory not found"));
+
+        int updated;
+        try {
+            updated = Math.addExact(inventoryRecord.getQuantity(), delta);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("Inventory quantity exceeds supported limits");
+        }
+
+        if (updated < 0) {
+            throw new IllegalArgumentException("Insufficient stock");
+        }
+
+        inventoryRecord.setQuantity(updated);
+        return this.inventory.save(inventoryRecord);
+    }
+
+    public void transferInventory(
+            UUID productId,
+            UUID sourceWarehouseId,
+            UUID targetWarehouseId,
+            Integer quantity
+    ) {
+        if (productId == null || sourceWarehouseId == null || targetWarehouseId == null) {
+            throw new IllegalArgumentException("Product and both warehouses are required");
+        }
+        if (sourceWarehouseId.equals(targetWarehouseId)) {
+            throw new IllegalArgumentException("Source and target warehouses must differ");
+        }
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException("Transfer quantity must be positive");
+        }
+
+        UUID firstWarehouse = sourceWarehouseId.compareTo(targetWarehouseId) < 0
+                ? sourceWarehouseId : targetWarehouseId;
+        UUID secondWarehouse = sourceWarehouseId.compareTo(targetWarehouseId) < 0
+                ? targetWarehouseId : sourceWarehouseId;
+
+        Inventory first = inventory
+                .findByProductAndWarehouseForUpdate(productId, firstWarehouse)
+                .orElseThrow(() -> new IllegalArgumentException("Inventory record not found"));
+        Inventory second = inventory
+                .findByProductAndWarehouseForUpdate(productId, secondWarehouse)
+                .orElseThrow(() -> new IllegalArgumentException("Inventory record not found"));
+
+        Inventory source = sourceWarehouseId.equals(firstWarehouse) ? first : second;
+        Inventory target = targetWarehouseId.equals(firstWarehouse) ? first : second;
+
+        if (source.getQuantity() < quantity) {
+            throw new IllegalArgumentException("Insufficient stock for transfer");
+        }
+
+        int targetQuantity;
+        try {
+            targetQuantity = Math.addExact(target.getQuantity(), quantity);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("Target inventory quantity exceeds supported limits");
+        }
+
+        source.setQuantity(source.getQuantity() - quantity);
+        target.setQuantity(targetQuantity);
+
+        inventory.save(source);
+        inventory.save(target);
+    }}

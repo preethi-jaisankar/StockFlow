@@ -117,7 +117,43 @@ public class InventoryCrudController {
         }
     }
 
-    // CATEGORY CRUD
+        public record InventoryAdjustmentRequest(
+            UUID productId,
+            UUID warehouseId,
+            Integer delta
+    ) {}
+
+    public record InventoryTransferRequest(
+            UUID productId,
+            UUID sourceWarehouseId,
+            UUID targetWarehouseId,
+            Integer quantity
+    ) {}
+
+    @PostMapping("/inventory/adjustments")
+    @PreAuthorize(RolePermissions.STAFF)
+    public InventoryResponse adjustInventory(
+            @RequestBody InventoryAdjustmentRequest request
+    ) {
+        return InventoryResponse.from(service.adjustInventory(
+                request.productId(), request.warehouseId(), request.delta()
+        ));
+    }
+
+    @PostMapping("/inventory/transfers")
+    @PreAuthorize(RolePermissions.STAFF)
+    public java.util.Map<String, String> transferInventory(
+            @RequestBody InventoryTransferRequest request
+    ) {
+        service.transferInventory(
+                request.productId(),
+                request.sourceWarehouseId(),
+                request.targetWarehouseId(),
+                request.quantity()
+        );
+        return java.util.Map.of("status", "TRANSFER_COMPLETED");
+    }
+// CATEGORY CRUD
 
     @PostMapping("/categories")
     @PreAuthorize(RolePermissions.MANAGER)

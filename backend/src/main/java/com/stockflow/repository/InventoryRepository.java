@@ -25,4 +25,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
             @Param("productId") UUID productId,
             @Param("warehouseId") UUID warehouseId
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Inventory i WHERE i.id = :id")
+    Optional<Inventory> findByIdForUpdate(@Param("id") UUID id);
 }
