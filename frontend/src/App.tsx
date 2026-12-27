@@ -1,10 +1,10 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import {
   Activity, Boxes, ChartNoAxesCombined, LayoutDashboard, LockKeyhole,
   LogIn, LogOut, Mail, Package, Plus, RefreshCw, Server, ShieldCheck,
-  ShoppingCart, User, Warehouse,
+  ShoppingCart, User, Warehouse, History,
 } from 'lucide-react'
 
 interface SystemStatus {
@@ -77,7 +77,32 @@ interface OrderRecord {
 }
 type AuthSession = AuthResponse
 type AuthMode = 'login' | 'register'
-type Page = 'Overview' | 'Products' | 'Inventory' | 'Warehouses' | 'Orders' | 'Analytics'
+type Page = 'Overview' | 'Products' | 'Inventory' | 'Warehouses' | 'Orders' | 'Analytics' | 'Audit History'
+
+interface InventoryMovementRecord {
+  id: string
+  productId: string
+  productName: string
+  warehouseId: string
+  warehouseName: string
+  movementType: string
+  quantityBefore: number
+  quantityAfter: number
+  quantityDelta: number
+  reason: string | null
+  performedBy: string
+  referenceType: string | null
+  referenceId: string | null
+  createdAt: string
+}
+
+interface InventoryMovementPage {
+  content: InventoryMovementRecord[]
+  totalPages: number
+  totalElements: number
+  number: number
+  size: number
+}
 
 const orderStatusActions: Record<string, { label: string; status: string }[]> = {
   PENDING: [
@@ -103,6 +128,7 @@ const navigation = [
   { name: 'Products' as const, icon: Package },
   { name: 'Warehouses' as const, icon: Warehouse },
   { name: 'Inventory' as const, icon: Boxes },
+  { name: 'Audit History' as const, icon: History },
   { name: 'Orders' as const, icon: ShoppingCart },
   { name: 'Analytics' as const, icon: ChartNoAxesCombined },
 ]
@@ -269,6 +295,9 @@ function App() {
   const [authLoading, setAuthLoading] = useState(false)
   const [logoutLoading, setLogoutLoading] = useState(false)
   const [activePage, setActivePage] = useState<Page>('Overview')
+  const [movementPage, setMovementPage] = useState(0)
+  const [movementProductId, setMovementProductId] = useState('')
+  const [movementWarehouseId, setMovementWarehouseId] = useState('')
 
   const [productFormOpen, setProductFormOpen] = useState(false)
   const [productSku, setProductSku] = useState('')
@@ -338,7 +367,7 @@ function App() {
   const productQuery = useQuery({
     queryKey: ['products'],
     queryFn: async () => (await API.get<Product[]>('/api/v1/products')).data,
-    enabled: Boolean(session) && ['Overview', 'Products', 'Orders', 'Analytics'].includes(activePage),
+    enabled: Boolean(session) && ['Overview', 'Products', 'Orders', 'Analytics', 'Audit History'].includes(activePage),
     retry: false,
   })
   const categoriesQuery = useQuery({
@@ -356,7 +385,7 @@ function App() {
   const warehouseQuery = useQuery({
     queryKey: ['warehouses'],
     queryFn: async () => (await API.get<WarehouseRecord[]>('/api/v1/warehouses')).data,
-    enabled: Boolean(session) && ['Overview', 'Products', 'Warehouses', 'Orders', 'Analytics'].includes(activePage),
+    enabled: Boolean(session) && ['Overview', 'Products', 'Warehouses', 'Orders', 'Analytics', 'Audit History'].includes(activePage),
     retry: false,
   })
   const ordersQuery = useQuery({
@@ -365,6 +394,20 @@ function App() {
     enabled: Boolean(session) && ['Overview', 'Orders', 'Analytics'].includes(activePage),
     retry: false,
   })
+  const movementQuery = useQuery({
+    queryKey: ['inventory-movements', movementPage, movementProductId, movementWarehouseId],
+    queryFn: async () => (await API.get<InventoryMovementPage>('/api/v1/inventory/movements', {
+      params: {
+        page: movementPage,
+        size: 20,
+        ...(movementProductId ? { productId: movementProductId } : {}),
+        ...(movementWarehouseId ? { warehouseId: movementWarehouseId } : {}),
+      },
+    })).data,
+    enabled: Boolean(session) && activePage === 'Audit History',
+    retry: false,
+  })
+
 
   const createProductMutation = useMutation({
     mutationFn: async (product: {
@@ -747,6 +790,109 @@ function App() {
           </table></div>}
         </section>}
 
+        {activePage === 'Audit History' && <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <History className="text-blue-600" size={22} />
+                <h3 className="text-lg font-bold">Inventory Movement Audit Trail</h3>
+              </div>
+              <p className="mt-1 text-sm text-slate-500">Immutable history of stock changes, order deductions, restorations and transfers.</p>
+            </div>
+            <button type="button" onClick={() => void movementQuery.refetch()} disabled={movementQuery.isFetching}
+              className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">
+              <RefreshCw size={16} className={movementQuery.isFetching ? 'animate-spin' : ''} />
+              {movementQuery.isFetching ? 'Refreshing...' : 'Refresh History'}
+            </button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-medium text-slate-700">
+              Filter by product
+              <select value={movementProductId} onChange={e => { setMovementProductId(e.target.value); setMovementPage(0) }}
+                className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                <option value="">All products</option>
+                {productQuery.data?.map(product => <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-medium text-slate-700">
+              Filter by warehouse
+              <select value={movementWarehouseId} onChange={e => { setMovementWarehouseId(e.target.value); setMovementPage(0) }}
+                className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                <option value="">All warehouses</option>
+                {warehouseQuery.data?.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+              </select>
+            </label>
+          </div>
+
+          {movementQuery.isLoading && <p className="py-12 text-center text-slate-500">Loading inventory movement history...</p>}
+          {movementQuery.isError && <div role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+            Unable to load audit history. Check your session, access permissions and backend connection.
+          </div>}
+          {movementQuery.isSuccess && movementQuery.data.content.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center">
+            <History className="mx-auto mb-3 text-slate-300" size={38} />
+            <p className="font-semibold">No inventory movements found</p>
+            <p className="mt-1 text-sm text-slate-500">Stock changes will appear here when inventory operations or orders are recorded.</p>
+          </div>}
+
+          {movementQuery.isSuccess && movementQuery.data.content.length > 0 && <>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+              <span>{movementQuery.data.totalElements} recorded movement{movementQuery.data.totalElements === 1 ? '' : 's'}</span>
+              <span>Newest movements first</span>
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="w-full min-w-[1050px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Date &amp; Time</th>
+                    <th className="px-4 py-3">Product / Warehouse</th>
+                    <th className="px-4 py-3">Movement</th>
+                    <th className="px-4 py-3">Before</th>
+                    <th className="px-4 py-3">Change</th>
+                    <th className="px-4 py-3">After</th>
+                    <th className="px-4 py-3">Performed By</th>
+                    <th className="px-4 py-3">Reference / Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {movementQuery.data.content.map(movement => (
+                    <tr key={movement.id} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="whitespace-nowrap px-4 py-4 text-slate-500">{new Date(movement.createdAt).toLocaleString()}</td>
+                      <td className="px-4 py-4">
+                        <p className="font-semibold">{movement.productName}</p>
+                        <p className="mt-1 text-xs text-slate-500">{movement.warehouseName}</p>
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{movement.movementType.replaceAll('_', ' ')}</span>
+                      </td>
+                      <td className="px-4 py-4 tabular-nums">{movement.quantityBefore}</td>
+                      <td className={`px-4 py-4 font-semibold tabular-nums ${movement.quantityDelta > 0 ? 'text-emerald-700' : movement.quantityDelta < 0 ? 'text-red-700' : 'text-slate-500'}`}>
+                        {movement.quantityDelta > 0 ? '+' : ''}{movement.quantityDelta}
+                      </td>
+                      <td className="px-4 py-4 font-semibold tabular-nums">{movement.quantityAfter}</td>
+                      <td className="px-4 py-4">{movement.performedBy}</td>
+                      <td className="max-w-xs px-4 py-4">
+                        <p>{movement.referenceType || '—'}</p>
+                        <p className="mt-1 break-all text-xs text-slate-500">{movement.reason || movement.referenceId || '—'}</p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-500">Page {movementQuery.data.number + 1} of {Math.max(movementQuery.data.totalPages, 1)}</p>
+              <div className="flex gap-2">
+                <button type="button" disabled={movementPage === 0 || movementQuery.isFetching}
+                  onClick={() => setMovementPage(page => Math.max(0, page - 1))}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                <button type="button" disabled={movementPage + 1 >= movementQuery.data.totalPages || movementQuery.isFetching}
+                  onClick={() => setMovementPage(page => page + 1)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          </>}
+        </section>}
         {activePage === 'Analytics' && (() => {
           const products = productQuery.data ?? []
           const warehouses = warehouseQuery.data ?? []
