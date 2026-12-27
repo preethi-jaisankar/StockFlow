@@ -189,3 +189,10 @@ AUTHOR
 Preethi J
 
 Developed as a software engineering portfolio project.
+
+SYSTEM ARCHITECTURE
+
+The following diagram illustrates the StockFlow application architecture and its main components.
+
+![StockFlow System Architecture](docs/architecture.png)
+
