@@ -178,4 +178,95 @@ class InventoryConcurrencyIntegrationTests {
         assertEquals(5, quantity(fixture.productId(), fixture.sourceId()));
         assertEquals(Integer.MAX_VALUE, quantity(fixture.productId(), fixture.targetId()));
     }
-}
+
+    @Test
+    void concurrentDeductionsMustNeverOversell() throws Exception {
+        Fixture fixture = seed(5, 0);
+        int workers = 8;
+
+        ExecutorService executor = Executors.newFixedThreadPool(workers);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> tasks = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < workers; i++) {
+                tasks.add(executor.submit(() -> {
+                    start.await();
+                    try {
+                        inventoryService.adjustInventory(
+                            fixture.productId(), fixture.sourceId(), -1
+                        );
+                        return true;
+                    } catch (IllegalArgumentException exception) {
+                        return false;
+                    }
+                }));
+            }
+
+            start.countDown();
+
+            int successfulDeductions = 0;
+            for (Future<Boolean> task : tasks) {
+                if (task.get()) {
+                    successfulDeductions++;
+                }
+            }
+
+            assertEquals(5, successfulDeductions);
+            assertEquals(0, quantity(fixture.productId(), fixture.sourceId()));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void opposingConcurrentTransfersMustCompleteWithoutDeadlock() throws Exception {
+        Fixture fixture = seed(10, 10);
+        int workers = 8;
+
+        ExecutorService executor = Executors.newFixedThreadPool(workers);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<?>> tasks = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < workers; i++) {
+                final boolean forward = i % 2 == 0;
+
+                tasks.add(executor.submit(() -> {
+                    start.await();
+
+                    inventoryService.transferInventory(
+                        fixture.productId(),
+                        forward ? fixture.sourceId() : fixture.targetId(),
+                        forward ? fixture.targetId() : fixture.sourceId(),
+                        1
+                    );
+                    return null;
+                }));
+            }
+
+            start.countDown();
+
+            for (Future<?> task : tasks) {
+                task.get();
+            }
+
+            assertEquals(10, quantity(fixture.productId(), fixture.sourceId()));
+            assertEquals(10, quantity(fixture.productId(), fixture.targetId()));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void duplicateProductWarehouseInventoryMustBeRejected() {
+        Fixture fixture = seed(5, 0);
+
+        assertThrows(IllegalArgumentException.class, () ->
+            inventoryService.createInventory(
+                fixture.productId(), fixture.sourceId(), 1
+            )
+        );
+
+        assertEquals(5, quantity(fixture.productId(), fixture.sourceId()));
+    }}
