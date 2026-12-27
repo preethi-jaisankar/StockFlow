@@ -1,6 +1,7 @@
-﻿package com.stockflow.service;
+package com.stockflow;
 
 import com.stockflow.StockflowApplication;
+import com.stockflow.service.OrderService;
 import com.stockflow.TestcontainersConfiguration;
 import com.stockflow.dto.CreateOrderRequest;
 import com.stockflow.dto.OrderItemRequest;

@@ -8,6 +8,7 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
     "JWT_SECRET=U3RvY2tGbG93VGVzdFNlY3JldEtleUZvckp1bml0VGVzdGluZzEyMzQ1Njc4OTA="
 })
+@org.springframework.context.annotation.Import(TestcontainersConfiguration.class)
 class StockflowApplicationTests {
 
     @Test
