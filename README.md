@@ -1,196 +1,190 @@
+﻿StockFlow
+Intelligent Inventory & Order Management System
 
-# StockFlow
+A full-stack inventory and order management application designed to manage products, warehouses, stock levels, and customer orders through a centralized platform.
 
-### Intelligent Inventory & Order Management System
+PROJECT OVERVIEW
 
-StockFlow is a full-stack inventory and order management platform
-designed to address real-world warehouse operations, inventory
-consistency, concurrent transactions, and intelligent demand forecasting.
+StockFlow combines a Spring Boot REST API with a React and TypeScript frontend, backed by PostgreSQL and Redis. It provides authentication, role-based access control, inventory operations, order processing, analytics, and Docker-based deployment.
 
-## Project Status
+TECHNOLOGY STACK
 
-Under active development.
+Backend: Java 21, Spring Boot, Spring Security
+Frontend: React 19, TypeScript, Vite
+Styling: Tailwind CSS
+Database: PostgreSQL 17
+Caching: Redis 7
+Authentication: JWT and refresh tokens
+Database migrations: Flyway
+Frontend data management: TanStack React Query and Axios
+Containerization: Docker, Docker Compose and Nginx
+Build tools: Gradle and npm
 
-## Technology Stack
+FEATURES
 
-### Backend
+Authentication and Security
+- User registration and login
+- JWT-based authentication
+- Refresh-token management
+- Role-based access control
+- Protected API endpoints
+
+Product Management
+- Create and manage products
+- Product categories
+- SKU-based product identification
+- Product pricing and reorder levels
+- Active and inactive product status
+
+Warehouse and Inventory Management
+- Warehouse management
+- Inventory tracking by product and warehouse
+- Opening stock management
+- Stock quantity updates
+- Reorder-level information
+
+Order Management
+- Create customer orders
+- Associate orders with warehouses and products
+- Calculate order totals
+- Track order status through PENDING, CONFIRMED, PROCESSING, SHIPPED and DELIVERED
+- Order cancellation and inventory restoration
+
+Analytics
+- Inventory and order overview
+- Dashboard metrics
+- CSV data export
+
+Deployment
+- Multi-stage Docker builds
+- Containerized backend and frontend
+- PostgreSQL and Redis containers
+- Nginx reverse proxy
+- Persistent Docker volumes
+- Environment-based configuration
+
+SYSTEM ARCHITECTURE
+
+User / Browser
+     |
+     v
+React and TypeScript Frontend
+     |
+     v
+Nginx Reverse Proxy
+     |
+     v
+Spring Boot REST API
+     |
+     +------------------+
+     |                  |
+     v                  v
+PostgreSQL             Redis
+Database               Cache
+
+PROJECT STRUCTURE
+
+StockFlow/
+    backend/
+    frontend/
+    docs/
+    infrastructure/
+    compose.yaml
+    docker-compose.yml
+    .env.example
+    .gitignore
+    README.md
+
+PREREQUISITES
 
 - Java 21
-- Spring Boot
-- Spring Security
-- Spring Data JPA
-- Hibernate
-- Gradle
-- Flyway
-- Spring Boot Actuator
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- TanStack Query
-- Axios
-- React Router
-- Lucide React
-- Recharts
-- Zustand
-- React Hook Form
-- Zod
-
-### Database and Infrastructure
-
-- PostgreSQL 17
-- Redis 7.4
-- Docker
+- Node.js 24
+- npm
+- PostgreSQL
+- Redis
+- Docker Desktop
 - Docker Compose
 
-### Testing
+DOCKER DEPLOYMENT
 
-- JUnit 5
-- Spring Boot Test
-- Testcontainers
-- ESLint
-- TypeScript Compiler
+Create a .env.production file using .env.example as a template.
 
-## Architecture
+Replace placeholder values with strong, unique credentials.
 
-StockFlow follows a modular monolith architecture.
+Build and start the containers:
 
-    React + TypeScript
-            |
-         REST API
-            |
-    Spring Boot + Java 21
-          /    \
-    PostgreSQL  Redis
+docker compose -f .\docker-compose.yml --env-file .\.env.production -p stockflow-prod up -d --build
 
-## Implemented Features
+Application URL:
 
-- Spring Boot backend foundation
-- React and TypeScript frontend
-- PostgreSQL database integration
-- Redis infrastructure
-- Flyway database migrations
-- Initial Spring Security configuration
-- REST API status endpoint
-- Application health monitoring
-- Responsive dashboard foundation
-- Automatic system status refresh
-- Frontend and backend integration
-- Testcontainers-based application startup testing
+http://localhost:8085
 
-## Planned Features
+Check container status:
 
-- JWT authentication
-- Role-based access control
-- Product management
-- Multi-warehouse management
-- Inventory tracking
-- Stock movement history
-- Concurrent inventory transactions
-- Overselling prevention
-- Order management
-- Idempotent order processing
-- Demand forecasting
-- Intelligent reorder recommendations
-- Low-stock alerts
-- Analytics dashboard
-- Audit logging
-- CI/CD automation
-- Containerized application deployment
+docker compose -f .\docker-compose.yml --env-file .\.env.production -p stockflow-prod ps
 
-## Project Structure
+Backend health endpoint:
 
-    StockFlow/
-    |-- backend/
-    |-- frontend/
-    |-- docs/
-    |-- infrastructure/
-    |-- compose.yaml
-    |-- .env.example
-    |-- .gitignore
-    |-- README.md
+http://localhost:8085/actuator/health
 
-## Local Development
+BACKEND DEVELOPMENT
 
-### Prerequisites
+From the backend directory:
 
-- Java 21
-- Node.js
-- npm
-- Docker Desktop
-- Git
+.\gradlew.bat clean test
+.\gradlew.bat bootRun
 
-### Environment Configuration
-
-Copy .env.example to .env and configure a strong
-local PostgreSQL password.
-
-Never commit the .env file.
-
-### Start Infrastructure
-
-    docker compose up -d
-
-### Start Backend
-
-From the backend directory, configure JAVA_HOME
-and load POSTGRES_PASSWORD from the local .env file.
-
-    .\gradlew.bat bootRun
-
-Backend URL:
-
-    http://127.0.0.1:8081
-
-### Start Frontend
+FRONTEND DEVELOPMENT
 
 From the frontend directory:
 
-    npm ci
-    npm run dev
+npm install
+npm run dev
 
-Frontend URL:
+Frontend development URL:
 
-    http://127.0.0.1:5173
+http://localhost:5173
 
-## API Endpoints
+API ENDPOINTS
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/v1/status | Application status |
-| GET | /actuator/health | Application health |
+/api/v1/status       - Application status
+/api/v1/auth/register - User registration
+/api/v1/auth/login    - User login
+/api/v1/auth/refresh  - Refresh access token
+/api/v1/auth/logout  - Logout
+/api/v1/products     - Product management
+/api/v1/categories   - Product categories
+/api/v1/warehouses   - Warehouse management
+/api/v1/inventory    - Inventory operations
+/api/v1/orders       - Order management
+/actuator/health     - Application health
 
-## Testing
+TESTING
 
 Backend:
 
-    .\gradlew.bat test
+.\gradlew.bat clean test
 
 Frontend:
 
-    npm run lint
-    npm run build
+npm run lint
+npm run build
 
-## Development Progress
+SECURITY
 
-- [x] Development environment
-- [x] Backend foundation
-- [x] Database infrastructure
-- [x] Frontend foundation
-- [x] Full-stack connectivity
-- [x] Initial dashboard
-- [x] Application startup test
-- [ ] Authentication and authorization
-- [ ] Product and warehouse management
-- [ ] Inventory and order management
-- [ ] Forecasting and analytics
-- [ ] Comprehensive automated testing
-- [ ] Production deployment
+- Keep .env and .env.production out of version control.
+- Never commit database passwords, JWT secrets, access tokens or private credentials.
+- Use unique secrets for each environment.
+- Restrict access to production infrastructure.
+- Configure HTTPS before exposing the application publicly.
 
-## Author
+DEPLOYMENT STATUS
+
+The Docker-based production-style deployment has been built and tested locally.
+
+Public cloud hosting and domain-based HTTPS deployment have not yet been completed.
+
+AUTHOR
 
 Preethi J
 
