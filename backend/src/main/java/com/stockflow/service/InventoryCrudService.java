@@ -12,6 +12,9 @@ import java.util.UUID;
 @Service
 @Transactional
 public class InventoryCrudService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private InventoryMovementService movementService;
+
 
     private final CategoryRepository categories;
     private final WarehouseRepository warehouses;
@@ -160,7 +163,12 @@ public class InventoryCrudService {
         item.setProduct(p);
         item.setWarehouse(w);
         item.setQuantity(quantity);
-        return inventory.save(item);
+        Inventory saved = inventory.save(item);
+        if (quantity > 0) {
+            movementService.record(p, w, "INITIAL_STOCK", 0, quantity,
+                    "Initial inventory creation", currentAuditActor(), "INVENTORY", saved.getId());
+        }
+        return saved;
     }
 
     public Inventory updateInventory(UUID id, Integer quantity) {
@@ -171,8 +179,15 @@ public class InventoryCrudService {
         Inventory inventoryRecord = this.inventory.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Inventory not found"));
 
+        int before = inventoryRecord.getQuantity();
         inventoryRecord.setQuantity(quantity);
-        return this.inventory.save(inventoryRecord);
+        Inventory saved = this.inventory.save(inventoryRecord);
+        if (before != quantity) {
+            movementService.record(saved.getProduct(), saved.getWarehouse(),
+                    "ADJUSTMENT", before, quantity, "Manual inventory update",
+                    currentAuditActor(), "INVENTORY", saved.getId());
+        }
+        return saved;
     }
 
     public void deleteInventory(UUID id) {
@@ -200,8 +215,13 @@ public class InventoryCrudService {
             throw new IllegalArgumentException("Insufficient stock");
         }
 
+        int before = inventoryRecord.getQuantity();
         inventoryRecord.setQuantity(updated);
-        return this.inventory.save(inventoryRecord);
+        Inventory saved = this.inventory.save(inventoryRecord);
+        movementService.record(saved.getProduct(), saved.getWarehouse(),
+                "ADJUSTMENT", before, updated, "Inventory quantity adjustment",
+                currentAuditActor(), "INVENTORY", saved.getId());
+        return saved;
     }
 
     public void transferInventory(
@@ -246,9 +266,31 @@ public class InventoryCrudService {
             throw new IllegalArgumentException("Target inventory quantity exceeds supported limits");
         }
 
-        source.setQuantity(source.getQuantity() - quantity);
+        int sourceBefore = source.getQuantity();
+        int targetBefore = target.getQuantity();
+        int sourceAfter = sourceBefore - quantity;
+
+        source.setQuantity(sourceAfter);
         target.setQuantity(targetQuantity);
 
         inventory.save(source);
         inventory.save(target);
+
+        movementService.record(source.getProduct(), source.getWarehouse(),
+                "TRANSFER_OUT", sourceBefore, sourceAfter,
+                "Transfer to warehouse " + target.getWarehouse().getCode(),
+                currentAuditActor(), "TRANSFER", null);
+
+        movementService.record(target.getProduct(), target.getWarehouse(),
+                "TRANSFER_IN", targetBefore, targetQuantity,
+                "Transfer from warehouse " + source.getWarehouse().getCode(),
+                currentAuditActor(), "TRANSFER", null);
+    }
+    private String currentAuditActor() {
+        var authentication =
+                org.springframework.security.core.context.SecurityContextHolder
+                        .getContext().getAuthentication();
+
+        return authentication == null || !authentication.isAuthenticated()
+                ? "SYSTEM" : authentication.getName();
     }}

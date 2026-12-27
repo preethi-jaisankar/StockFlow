@@ -33,6 +33,9 @@ class InventoryConcurrencyIntegrationTests {
     private InventoryCrudService inventoryService;
 
     @Autowired
+    private com.stockflow.repository.InventoryMovementRepository movementRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Autowired
@@ -44,6 +47,14 @@ class InventoryConcurrencyIntegrationTests {
 
     private record Fixture(UUID productId, UUID sourceId, UUID targetId) {}
 
+    private long movementCount(UUID productId, String movementType) {
+        return movementRepository.findByProductId(
+                productId,
+                org.springframework.data.domain.PageRequest.of(0, 100)
+        ).getContent().stream()
+                .filter(movement -> movement.getMovementType().equals(movementType))
+                .count();
+    }
     private Fixture seed(int sourceQuantity, int targetQuantity) {
         return transactions().execute(status -> {
             String suffix = UUID.randomUUID().toString();
@@ -133,6 +144,38 @@ class InventoryConcurrencyIntegrationTests {
 
         assertEquals(18, quantity(fixture.productId(), fixture.sourceId()));
     }
+    @Test
+    void successfulTransferMustCreateTwoAuditEntries() {
+        Fixture fixture = seed(10, 2);
+
+        inventoryService.transferInventory(
+            fixture.productId(),
+            fixture.sourceId(),
+            fixture.targetId(),
+            4
+        );
+
+        assertEquals(1, movementCount(fixture.productId(), "TRANSFER_OUT"));
+        assertEquals(1, movementCount(fixture.productId(), "TRANSFER_IN"));
+    }
+
+    @Test
+    void failedTransferMustNotCreateAuditEntries() {
+        Fixture fixture = seed(5, Integer.MAX_VALUE);
+
+        assertThrows(IllegalArgumentException.class, () ->
+            inventoryService.transferInventory(
+                fixture.productId(),
+                fixture.sourceId(),
+                fixture.targetId(),
+                1
+            )
+        );
+
+        assertEquals(0, movementCount(fixture.productId(), "TRANSFER_OUT"));
+        assertEquals(0, movementCount(fixture.productId(), "TRANSFER_IN"));
+    }
+
 
     @Test
     void insufficientStockMustNotCreateNegativeInventory() {

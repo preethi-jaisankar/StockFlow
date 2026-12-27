@@ -33,6 +33,9 @@ class OrderConcurrencyIntegrationTests {
     private OrderService orderService;
 
     @Autowired
+    private com.stockflow.repository.InventoryMovementRepository movementRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Autowired
@@ -323,9 +326,30 @@ class OrderConcurrencyIntegrationTests {
 
         UUID orderId = findOrderId(fixture.customerName());
 
+        var deductionEntries = movementRepository.findAll().stream()
+            .filter(m -> orderId.equals(m.getReferenceId()))
+            .filter(m -> "ORDER_DEDUCTION".equals(m.getMovementType()))
+            .toList();
+
+        assertEquals(1, deductionEntries.size());
+        assertEquals(10, deductionEntries.get(0).getQuantityBefore());
+        assertEquals(6, deductionEntries.get(0).getQuantityAfter());
+        assertEquals(fixture.email(), deductionEntries.get(0).getPerformedBy());
+        assertEquals("ORDER", deductionEntries.get(0).getReferenceType());
+
         orderService.updateOrderStatus(orderId, OrderStatus.CANCELLED);
 
         assertEquals(10, readQuantity(fixture.productId(), fixture.warehouseId()));
+
+        var restorationEntries = movementRepository.findAll().stream()
+            .filter(m -> orderId.equals(m.getReferenceId()))
+            .filter(m -> "ORDER_RESTORATION".equals(m.getMovementType()))
+            .toList();
+
+        assertEquals(1, restorationEntries.size());
+        assertEquals(6, restorationEntries.get(0).getQuantityBefore());
+        assertEquals(10, restorationEntries.get(0).getQuantityAfter());
+        assertEquals("ORDER", restorationEntries.get(0).getReferenceType());
 
         assertThrows(
             IllegalArgumentException.class,
@@ -333,5 +357,12 @@ class OrderConcurrencyIntegrationTests {
         );
 
         assertEquals(10, readQuantity(fixture.productId(), fixture.warehouseId()));
+
+        long restorationCount = movementRepository.findAll().stream()
+            .filter(m -> orderId.equals(m.getReferenceId()))
+            .filter(m -> "ORDER_RESTORATION".equals(m.getMovementType()))
+            .count();
+
+        assertEquals(1, restorationCount);
     }
 }

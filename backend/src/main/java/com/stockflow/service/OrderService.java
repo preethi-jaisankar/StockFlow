@@ -15,6 +15,9 @@ import java.util.*;
 
 @Service
 public class OrderService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private InventoryMovementService movementService;
+
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -105,6 +108,7 @@ public class OrderService {
         order.setNotes(request.notes());
 
         BigDecimal total = BigDecimal.ZERO;
+        Map<UUID, Integer> quantitiesBeforeOrder = new HashMap<>();
 
         for (OrderItemRequest itemRequest : request.items()) {
 
@@ -117,6 +121,7 @@ public class OrderService {
             }
 
             Inventory inventory = lockedInventory.get(itemRequest.productId());
+            quantitiesBeforeOrder.put(itemRequest.productId(), inventory.getQuantity());
             inventory.setQuantity(inventory.getQuantity() - itemRequest.quantity());
 
             BigDecimal unitPrice = product.getUnitPrice();
@@ -136,6 +141,17 @@ public class OrderService {
         order.setTotalAmount(total);
 
         Order savedOrder = orderRepository.save(order);
+
+        for (OrderItem orderItem : savedOrder.getItems()) {
+            Inventory changedInventory = lockedInventory.get(orderItem.getProduct().getId());
+            int before = quantitiesBeforeOrder.get(orderItem.getProduct().getId());
+            int after = changedInventory.getQuantity();
+
+            movementService.record(orderItem.getProduct(), savedOrder.getWarehouse(),
+                    "ORDER_DEDUCTION", before, after,
+                    "Stock deducted for order " + savedOrder.getOrderNumber(),
+                    email, "ORDER", savedOrder.getId());
+        }
 
         return OrderResponse.from(savedOrder);
     }
@@ -192,8 +208,14 @@ public class OrderService {
                                 "Inventory record not found for product: " +
                                 item.getProduct().getId()));
 
-                inventory.setQuantity(
-                        inventory.getQuantity() + item.getQuantity());
+                int before = inventory.getQuantity();
+                int after = Math.addExact(before, item.getQuantity());
+                inventory.setQuantity(after);
+
+                movementService.record(item.getProduct(), order.getWarehouse(),
+                        "ORDER_RESTORATION", before, after,
+                        "Stock restored for cancelled order " + order.getOrderNumber(),
+                        currentAuditActor(), "ORDER", order.getId());
             }
         }
 
@@ -226,5 +248,13 @@ public class OrderService {
 
             case DELIVERED, CANCELLED -> false;
         };
+    }
+
+    private String currentAuditActor() {
+        var authentication =
+                org.springframework.security.core.context.SecurityContextHolder
+                        .getContext().getAuthentication();
+        return authentication == null || !authentication.isAuthenticated()
+                ? "SYSTEM" : authentication.getName();
     }
 }
