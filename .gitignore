@@ -56,3 +56,13 @@ frontend/src/*.csv-restore-backup
 frontend/src/*.day*-backup
 frontend/src/*.encoding-backup
 frontend/src/*.warehouse-backup
+
+.env.production
+
+# Generated Docker build artifacts
+/backend/docker-build/
+
+# Generated application builds
+**/build/
+frontend/dist/
+frontend/node_modules/
