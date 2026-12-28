@@ -407,12 +407,30 @@ function App() {
     enabled: Boolean(session) && activePage === 'Audit History',
     retry: false,
   })
+  const createCategoryMutation = useMutation({
+    mutationFn: async (payload: { name: string; description: string }) =>
+      (await API.post<Category>('/api/v1/categories', payload)).data,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['categories'] })
+      window.alert('Category created successfully.')
+    },
+    onError: (error: unknown) => window.alert(errorMessage(error, 'Unable to create category.')),
+  })
 
+  const createWarehouseMutation = useMutation({
+    mutationFn: async (payload: { name: string; code: string; address: string }) =>
+      (await API.post<WarehouseRecord>('/api/v1/warehouses', payload)).data,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['warehouses'] })
+      window.alert('Warehouse created successfully.')
+    },
+    onError: (error: unknown) => window.alert(errorMessage(error, 'Unable to create warehouse.')),
+  })
 
   const createProductMutation = useMutation({
     mutationFn: async (product: {
       sku: string; name: string; description: string | null
-      categoryId: string | null; unitPrice: number; reorderLevel: number; active: boolean; warehouseId: string; initialQuantity: number
+      categoryId: string | null; unitPrice: number; reorderLevel: number; warehouseId: string; initialQuantity: number
     }) => (await API.post<Product>('/api/v1/products/with-inventory', product)).data,
     onSuccess: async () => {
       await Promise.all([
@@ -576,7 +594,7 @@ function App() {
               {authLoading ? <><RefreshCw size={18} className="animate-spin" />Please wait...</> : <><LogIn size={18} />{authMode === 'login' ? 'Sign In' : 'Create Account'}</>}
             </button>
           </form>
-          <p className="mt-8 text-center text-xs text-slate-400">StockFlow â€” Secure Inventory Management</p>
+          <p className="mt-8 text-center text-xs text-slate-400">StockFlow</p>
         </div>
       </div>
     )
@@ -669,12 +687,12 @@ function App() {
         </nav>
 
         {activePage === 'Products' && <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-6 flex items-center justify-between"><div><h3 className="text-lg font-bold">Product Catalogue</h3><p className="mt-1 text-sm text-slate-500">Products retrieved from the backend API.</p></div><Package className="text-blue-600" size={26} /></div>
+          <div className="mb-6 flex items-center justify-between"><div><h3 className="text-lg font-bold">Product Catalogue</h3><p className="mt-1 text-sm text-slate-500">Products retrieved from the backend API.</p></div><button type="button" onClick={() => { const name = window.prompt("Category name:")?.trim(); if (name) createCategoryMutation.mutate({ name, description: window.prompt("Description (optional):")?.trim() ?? "" }) }} disabled={createCategoryMutation.isPending} className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">Add Category</button><Package className="text-blue-600" size={26} /></div>
           {productSuccess && <div className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{productSuccess}</div>}
           {productFormOpen && <form onSubmit={e => { e.preventDefault(); setProductError(''); createProductMutation.mutate({
             sku: productSku.trim(), name: productName.trim(), description: productDescription.trim() || null,
             categoryId: productCategoryId || null, unitPrice: Number(productUnitPrice),
-            reorderLevel: Number(productReorderLevel), active: true,
+            reorderLevel: Number(productReorderLevel),
             warehouseId: productWarehouseId, initialQuantity: Number(productInitialQuantity),
           }) }} className="mb-6 rounded-xl border border-blue-200 bg-blue-50/40 p-5">
             <h4 className="mb-5 text-lg font-bold">Add New Product</h4>
@@ -683,7 +701,7 @@ function App() {
               <label className="text-sm font-medium text-slate-700">SKU *<input required maxLength={100} value={productSku} onChange={e => setProductSku(e.target.value)} placeholder="e.g. ELEC-002" className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
               <label className="text-sm font-medium text-slate-700">Product Name *<input required maxLength={200} value={productName} onChange={e => setProductName(e.target.value)} placeholder="Enter product name" className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
               <label className="text-sm font-medium text-slate-700">Category<select value={productCategoryId} onChange={e => setProductCategoryId(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3"><option value="">No category</option>{categoriesQuery.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-              <label className="text-sm font-medium text-slate-700">Unit Price (â‚¹) *<input required type="number" min="0" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
+              <label className="text-sm font-medium text-slate-700">Unit Price (₹) *<input required type="number" min="0" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
               <label className="text-sm font-medium text-slate-700">Reorder Level *<input required type="number" min="0" step="1" value={productReorderLevel} onChange={e => setProductReorderLevel(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
                             <label className="text-sm font-medium text-slate-700">Warehouse *
                 <select required value={productWarehouseId} onChange={e => setProductWarehouseId(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
@@ -707,7 +725,7 @@ function App() {
             <tbody>{productQuery.data.map(p => <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50">
               <td className="px-4 py-4"><p className="font-semibold">{p.name}</p><p className="mt-1 max-w-xs truncate text-xs text-slate-500">{p.description || 'No description'}</p></td>
               <td className="px-4 py-4 font-mono">{p.sku}</td><td className="px-4 py-4">{p.categoryName || 'Uncategorised'}</td>
-              <td className="px-4 py-4 font-medium">â‚¹{Number(p.unitPrice).toFixed(2)}</td><td className="px-4 py-4">{p.reorderLevel}</td>
+              <td className="px-4 py-4 font-medium">₹{Number(p.unitPrice).toFixed(2)}</td><td className="px-4 py-4">{p.reorderLevel}</td>
               <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${p.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{p.active ? 'Active' : 'Inactive'}</span></td>
             </tr>)}</tbody></table></div>}
         </section>}
@@ -724,13 +742,13 @@ function App() {
         </section>}
 
         {activePage === 'Warehouses' && <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-lg font-bold">Warehouse Directory</h3><p className="mt-1 mb-6 text-sm text-slate-500">Warehouses registered in your StockFlow database.</p>
+          <div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-bold">Warehouse Directory</h3><button type="button" onClick={() => { const name = window.prompt("Warehouse name:")?.trim(); if (!name) return; const code = window.prompt("Unique warehouse code:")?.trim(); if (!code) return; const address = window.prompt("Warehouse address:")?.trim() ?? ""; createWarehouseMutation.mutate({ name, code: code.toUpperCase(), address }) }} disabled={createWarehouseMutation.isPending} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Add Warehouse</button></div><p className="mt-1 mb-6 text-sm text-slate-500">Warehouses registered in your StockFlow database.</p>
           {warehouseQuery.isLoading && <p className="py-10 text-center text-slate-500">Loading warehouses...</p>}
           {warehouseQuery.isError && <div role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">Unable to load warehouses. Check the backend and try refreshing.</div>}
           {warehouseQuery.isSuccess && warehouseQuery.data.length === 0 && <p className="py-10 text-center text-slate-500">No warehouses found.</p>}
           {warehouseQuery.data && warehouseQuery.data.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm">
             <thead><tr className="border-b text-xs uppercase text-slate-500"><th className="px-4 py-3">Warehouse Name</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Address</th><th className="px-4 py-3">Status</th></tr></thead>
-            <tbody>{warehouseQuery.data.map(w => <tr key={w.id} className="border-b border-slate-100"><td className="px-4 py-4 font-medium">{w.name}</td><td className="px-4 py-4">{w.code}</td><td className="px-4 py-4">{w.address || 'â€”'}</td><td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${w.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{w.active ? 'Active' : 'Inactive'}</span></td></tr>)}</tbody>
+            <tbody>{warehouseQuery.data.map(w => <tr key={w.id} className="border-b border-slate-100"><td className="px-4 py-4 font-medium">{w.name}</td><td className="px-4 py-4">{w.code}</td><td className="px-4 py-4">{w.address || 'Ã¢â‚¬â€'}</td><td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${w.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{w.active ? 'Active' : 'Inactive'}</span></td></tr>)}</tbody>
           </table></div>}
         </section>}
 
@@ -755,7 +773,7 @@ function App() {
               <label className="text-sm font-medium text-slate-700">Customer Name *<input required maxLength={150} value={orderCustomerName} onChange={e => setOrderCustomerName(e.target.value)} placeholder="Customer name" className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
               <label className="text-sm font-medium text-slate-700">Customer Email<input type="email" maxLength={255} value={orderCustomerEmail} onChange={e => setOrderCustomerEmail(e.target.value)} placeholder="customer@example.com" className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
               <label className="text-sm font-medium text-slate-700">Warehouse *<select required value={orderWarehouseId} onChange={e => setOrderWarehouseId(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3"><option value="">Select warehouse</option>{warehouseQuery.data?.filter(w => w.active).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}</select></label>
-              <label className="text-sm font-medium text-slate-700">Product *<select required value={orderProductId} onChange={e => setOrderProductId(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3"><option value="">Select product</option>{productQuery.data?.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name} â€” {p.sku}</option>)}</select></label>
+              <label className="text-sm font-medium text-slate-700">Product *<select required value={orderProductId} onChange={e => setOrderProductId(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3"><option value="">Select product</option>{productQuery.data?.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name} Ã¢â‚¬â€ {p.sku}</option>)}</select></label>
               <label className="text-sm font-medium text-slate-700">Quantity *<input required type="number" min="1" step="1" value={orderQuantity} onChange={e => setOrderQuantity(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">Notes<textarea rows={2} value={orderNotes} onChange={e => setOrderNotes(e.target.value)} placeholder="Optional order notes" className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" /></label>
             </div>
@@ -774,7 +792,7 @@ function App() {
               <td className="px-4 py-4"><p className="font-medium">{o.customerName}</p><p className="text-xs text-slate-500">{o.customerEmail || 'No email'}</p></td>
               <td className="px-4 py-4">{o.warehouseName}</td>
               <td className="px-4 py-4">{o.items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0}</td>
-              <td className="px-4 py-4 font-semibold">â‚¹{Number(o.totalAmount).toFixed(2)}</td>
+              <td className="px-4 py-4 font-semibold">₹{Number(o.totalAmount).toFixed(2)}</td>
               <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${o.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : o.status === 'CANCELLED' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>{o.status}</span></td>
               <td className="px-4 py-4 text-slate-500">{new Date(o.createdAt).toLocaleString()}</td>
               <td className="px-4 py-4"><div className="flex flex-wrap gap-2">
@@ -1073,7 +1091,7 @@ function App() {
                       <h3 className="text-lg font-bold">Order Performance</h3>
                       <p className="mt-1 text-sm text-slate-500">Order value excluding cancelled orders.</p>
                       <p className="mt-5 text-3xl font-bold text-emerald-600">
-                        â‚¹{revenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        ₹{revenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                       <p className="mt-2 text-sm text-slate-500">
                         {orders.length} total orders recorded
@@ -1116,7 +1134,7 @@ function App() {
                                 </div>
                               </div>
                               <p className="shrink-0 text-sm font-bold text-emerald-700">
-                                â‚¹{item.revenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                ₹{item.revenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                               </p>
                             </div>
                           ))}
@@ -1136,7 +1154,7 @@ function App() {
                               <div className="mb-2 flex items-center justify-between gap-3">
                                 <span className="text-sm font-medium">{warehouse.name}</span>
                                 <span className="text-sm font-bold">
-                                  â‚¹{warehouse.revenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                  ₹{warehouse.revenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                 </span>
                               </div>
                               <div className="h-3 overflow-hidden rounded-full bg-slate-100">
@@ -1163,7 +1181,7 @@ function App() {
                               <div className="mb-2 flex items-center justify-between gap-3">
                                 <span className="text-sm font-medium">{item.label}</span>
                                 <span className="text-sm font-bold">
-                                  â‚¹{item.amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                  ₹{item.amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                                 </span>
                               </div>
                               <div className="h-3 overflow-hidden rounded-full bg-slate-100">
@@ -1411,7 +1429,7 @@ function App() {
                         </div>
                       </div>
                       <p className="mt-6 text-3xl font-bold text-emerald-600">
-                        â‚¹{revenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        ₹{revenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                       <p className="mt-2 text-sm text-slate-500">{orders.length} total orders recorded</p>
                     </div>
@@ -1544,7 +1562,7 @@ function App() {
                             <td className="px-4 py-4 font-mono font-semibold">{order.orderNumber}</td>
                             <td className="px-4 py-4">{order.customerName}</td>
                             <td className="px-4 py-4 font-semibold">
-                              â‚¹{Number(order.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              ₹{Number(order.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4">
                               <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -1604,7 +1622,7 @@ function App() {
                   <div className="rounded-xl border border-slate-100 bg-slate-50 p-5">
                     <ShieldCheck className="mb-3 text-blue-600" size={22} />
                     <p className="text-sm text-slate-500">Application Version</p>
-                    <p className="mt-2 text-lg font-bold text-slate-900">{status?.version ?? 'â€”'}</p>
+                    <p className="mt-2 text-lg font-bold text-slate-900">{status?.version ?? 'Unavailable'}</p>
                   </div>
                 </div>
 
@@ -1619,14 +1637,9 @@ function App() {
           )
         })()}
 
-        <footer className="mt-10 text-center text-xs text-slate-400">StockFlow â€” Intelligent Inventory &amp; Order Management System</footer>
+        <footer className="mt-10 text-center text-xs text-slate-400">StockFlow</footer>
       </main>
     </div>
   )
 }
 export default App
-
-
-
-
-

@@ -26,6 +26,12 @@ public class InventoryCrudController {
 
     public record CategoryRequest(String name, String description) {}
 
+    public record WarehouseCreateRequest(
+            String name,
+            String code,
+            String address
+    ) {}
+
     public record WarehouseRequest(
             String name,
             String code,
@@ -180,7 +186,7 @@ public class InventoryCrudController {
 
     @PostMapping("/warehouses")
     @PreAuthorize(RolePermissions.MANAGER)
-    public Warehouse createWarehouse(@RequestBody WarehouseRequest r) {
+    public Warehouse createWarehouse(@RequestBody WarehouseCreateRequest r) {
         return service.createWarehouse(r.name(), r.code(), r.address());
     }
 

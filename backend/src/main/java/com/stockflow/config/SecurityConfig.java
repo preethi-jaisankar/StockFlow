@@ -1,6 +1,8 @@
 
 package com.stockflow.config;
 
+
+import org.springframework.http.HttpMethod;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -34,6 +36,7 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             .authorizeHttpRequests(auth -> auth
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(
                     "/actuator/health",
