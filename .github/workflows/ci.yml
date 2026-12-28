@@ -1,18 +1,25 @@
-﻿name: StockFlow CI
+name: StockFlow CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: stockflow-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
-    name: Backend Build and Tests
+    name: Backend Tests
     runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: U3RvY2tGbG93VGVzdFNlY3JldEtleUZvckp1bml0VGVzdGluZzEyMzQ1Njc4OTA=
 
     steps:
       - name: Checkout repository
@@ -23,18 +30,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+          cache: gradle
 
       - name: Run backend tests
         working-directory: backend
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon clean test
+        run: chmod +x ./gradlew && ./gradlew clean test
 
   frontend:
-    name: Frontend Build and Lint
+    name: Frontend Lint and Build
     runs-on: ubuntu-latest
 
     steps:
@@ -48,11 +51,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
 
-      - name: Run lint
+      - name: Run ESLint
         working-directory: frontend
         run: npm run lint
 
