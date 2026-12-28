@@ -1,4 +1,4 @@
-﻿STOCKFLOW
+STOCKFLOW
 Technical Project Documentation
 
 Project Name
@@ -317,23 +317,38 @@ StockFlow/
 
 11. Deployment Status
 
-The Docker-based production-style deployment has been configured and tested locally.
+StockFlow is successfully deployed to cloud infrastructure.
 
-The application can be accessed through the local Docker deployment URL.
+Production Infrastructure:
+- Frontend: React application hosted on Render.
+- Backend: Spring Boot REST API hosted on Render.
+- Database: PostgreSQL hosted on Neon.
+- Communication: HTTPS.
+- CI/CD: GitHub Actions workflow.
 
-Public cloud hosting, domain configuration, and publicly accessible HTTPS deployment have not yet been completed.
+Production URLs:
+
+Frontend:
+https://stockflow-frontend-ej9d.onrender.com
+
+Backend:
+https://stockflow-backend-ej9d.onrender.com
+
+Production Health:
+- Application status: RUNNING.
+- Backend health endpoint: /actuator/health.
+- Production frontend and backend availability verified.
+- Production API functionality tested.
 
 12. Future Enhancements
 
 Potential future improvements include:
-- Cloud deployment.
-- Domain and HTTPS configuration.
-- Automated CI/CD pipeline.
-- Expanded automated integration tests.
-- Advanced reporting and analytics.
+- Expanded automated integration and end-to-end testing.
+- Advanced inventory forecasting capabilities.
+- Enhanced analytics and business intelligence.
 - Monitoring and centralized logging.
-- Additional inventory forecasting capabilities.
-
+- Performance optimization and scalability improvements.
+- Additional notification and alerting capabilities.
 13. Project Purpose
 
 StockFlow demonstrates full-stack software engineering skills, including REST API development, backend architecture, database management, authentication, authorization, frontend development, containerization, and deployment workflows.

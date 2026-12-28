@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-**StockFlow — Intelligent Inventory & Order Management System**
+**StockFlow ΓÇö Intelligent Inventory & Order Management System**
 
 A full-stack inventory and order management application built using Java, Spring Boot, React, PostgreSQL, Redis and Docker.
 
-### Latest Project Enhancements — December 28, 2026
+### Latest Project Enhancements ΓÇö December 28, 2026
 
 The latest development update includes:
 
@@ -236,9 +236,22 @@ SECURITY
 
 DEPLOYMENT STATUS
 
-The Docker-based production-style deployment has been built and tested locally.
+StockFlow is successfully deployed to cloud infrastructure.
 
-Public cloud hosting and domain-based HTTPS deployment have not yet been completed.
+Frontend: React application hosted on Render.
+Backend: Spring Boot REST API hosted on Render.
+Database: PostgreSQL hosted on Neon.
+Communication: HTTPS.
+Production health endpoint: /actuator/health
+Application status: RUNNING.
+
+PRODUCTION URLS
+
+Frontend:
+https://stockflow-frontend-ej9d.onrender.com
+
+Backend:
+https://stockflow-backend-ej9d.onrender.com
 
 AUTHOR
 

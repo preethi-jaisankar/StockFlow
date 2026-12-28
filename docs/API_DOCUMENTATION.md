@@ -1,4 +1,4 @@
-﻿STOCKFLOW
+STOCKFLOW
 API DOCUMENTATION
 
 Project: StockFlow — Intelligent Inventory & Order Management System
@@ -442,3 +442,28 @@ This document describes the API routes and request/response structures identifie
 Some response details and HTTP status codes depend on the corresponding controller, service, and exception-handler implementation.
 
 For the latest implementation, refer to the backend source code.
+
+
+## Additional Verified Backend Endpoints
+
+The following endpoints are implemented in the backend controllers.
+
+### Product Management
+- POST `/api/v1/products/with-inventory`
+
+### Inventory Operations
+- POST `/api/v1/inventory/adjustments`
+- POST `/api/v1/inventory/transfers`
+- GET `/api/v1/inventory/movements`
+
+### Category Management
+- POST `/api/v1/categories`
+- PUT `/api/v1/categories/{id}`
+- DELETE `/api/v1/categories/{id}`
+
+### Warehouse Management
+- POST `/api/v1/warehouses`
+- PUT `/api/v1/warehouses/{id}`
+- DELETE `/api/v1/warehouses/{id}`
+
+These routes require authentication and the appropriate role-based permissions as configured in the backend.

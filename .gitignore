@@ -66,3 +66,32 @@ frontend/src/*.warehouse-backup
 **/build/
 frontend/dist/
 frontend/node_modules/
+
+# Local Neon database credentials
+.neon
+
+# StockFlow local recovery and audit artifacts
+/e
+/e -p stockflow-prod*
+/ersPreethi Reddy JStockFlow*
+/System.Xml.XmlDocument
+/StockFlow-Java-Sources.txt
+/StockFlow-Order-Source-Report.txt
+/StockFlow-Report.txt
+/StockFlow-Source-Bundle.zip
+/inventory-advanced-review.txt
+/inventory-audit-source-review.txt
+/inventory-audit-source.zip
+/inventory-concurrency-review.txt
+/inventory-concurrency-source.txt
+/inventory-final-source.txt
+/inventory-audit-backup-20261227-190109/
+/inventory-audit-integration-backup-20261227-192131/
+/inventory-backup-20261227-180119/
+/inventory-concurrency-backup-20261227-175331/
+/frontend/src/*.encoding-backup*
+/frontend/src/*.stockflow-backup*
+/.github/workflows/ci.yml.backup-*
+/backend/StockFlow-API-Implementation.txt
+/backend/StockFlow-Production-API.txt
+/backend/stockflow-production-setup-inspection.txt
