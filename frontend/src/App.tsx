@@ -122,7 +122,7 @@ const orderStatusActions: Record<string, { label: string; status: string }[]> = 
   CANCELLED: [],
 }
 
-const API = axios.create({ timeout: 10000 })
+const API = axios.create({ baseURL: import.meta.env.VITE_API_URL || '', timeout: 10000 })
 const navigation = [
   { name: 'Overview' as const, icon: LayoutDashboard },
   { name: 'Products' as const, icon: Package },
