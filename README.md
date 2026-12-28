@@ -1,4 +1,60 @@
-﻿StockFlow
+# StockFlow
+
+## Project Overview
+
+**StockFlow — Intelligent Inventory & Order Management System**
+
+A full-stack inventory and order management application built using Java, Spring Boot, React, PostgreSQL, Redis and Docker.
+
+### Latest Project Enhancements — December 28, 2026
+
+The latest development update includes:
+
+- Role-based access control for ADMIN, MANAGER, STAFF and VIEWER.
+- JWT authentication with access-token refresh and logout.
+- Product, category and warehouse management.
+- Inventory operations with concurrency protection.
+- Transactional order processing with stock deduction and restoration.
+- Inventory movement audit history and user attribution.
+- Improved warehouse and category validation.
+- Docker-based production-style deployment.
+- Backend automated tests and frontend lint/build verification.
+
+### Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot |
+| Frontend | React, TypeScript, Vite |
+| Database | PostgreSQL 17 |
+| Cache | Redis 7.4 |
+| Security | Spring Security, JWT, RBAC |
+| Database migrations | Flyway |
+| Build tools | Gradle, npm |
+| Deployment | Docker, Docker Compose |
+
+### Engineering Highlights
+
+- Transactional inventory and order workflows.
+- Pessimistic locking for inventory concurrency control.
+- Consistent stock updates during order creation and cancellation.
+- Role-based endpoint authorization.
+- Environment-based secret configuration.
+- Audit trail for inventory movements.
+
+### Development Verification
+
+- Backend: `.\gradlew.bat clean test`
+- Frontend: `npm run lint`
+- Frontend production build: `npm run build`
+- Application health: `/actuator/health`
+
+**Latest GitHub commit:** `61ef8f7`
+**Branch:** `main`
+
+---
+
+StockFlow
 Intelligent Inventory & Order Management System
 
 A full-stack inventory and order management application designed to manage products, warehouses, stock levels, and customer orders through a centralized platform.
