@@ -49,7 +49,6 @@ The latest development update includes:
 - Frontend production build: `npm run build`
 - Application health: `/actuator/health`
 
-**Latest GitHub commit:** `61ef8f7`
 **Branch:** `main`
 
 ---
