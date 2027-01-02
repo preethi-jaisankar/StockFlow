@@ -195,6 +195,7 @@ public class InventoryCrudService {
         inventory.deleteById(id);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Inventory adjustInventory(UUID productId, UUID warehouseId, Integer delta) {
         if (productId == null || warehouseId == null || delta == null || delta == 0) {
             throw new IllegalArgumentException("Product, warehouse and non-zero adjustment are required");

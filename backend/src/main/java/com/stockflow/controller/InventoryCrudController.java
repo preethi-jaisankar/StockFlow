@@ -138,6 +138,7 @@ public class InventoryCrudController {
 
     @PostMapping("/inventory/adjustments")
     @PreAuthorize(RolePermissions.STAFF)
+    @Transactional
     public InventoryResponse adjustInventory(
             @RequestBody InventoryAdjustmentRequest request
     ) {

@@ -299,6 +299,19 @@ function App() {
   const [movementProductId, setMovementProductId] = useState('')
   const [movementWarehouseId, setMovementWarehouseId] = useState('')
 
+  const [adjustProductId, setAdjustProductId] = useState('')
+  const [adjustWarehouseId, setAdjustWarehouseId] = useState('')
+  const [adjustDelta, setAdjustDelta] = useState('')
+  const [adjustError, setAdjustError] = useState('')
+  const [adjustSuccess, setAdjustSuccess] = useState('')
+
+  const [transferProductId, setTransferProductId] = useState('')
+  const [transferSourceId, setTransferSourceId] = useState('')
+  const [transferTargetId, setTransferTargetId] = useState('')
+  const [transferQuantity, setTransferQuantity] = useState('1')
+  const [transferError, setTransferError] = useState('')
+  const [transferSuccess, setTransferSuccess] = useState('')
+
   const [productFormOpen, setProductFormOpen] = useState(false)
   const [productSku, setProductSku] = useState('')
   const [productName, setProductName] = useState('')
@@ -367,7 +380,7 @@ function App() {
   const productQuery = useQuery({
     queryKey: ['products'],
     queryFn: async () => (await API.get<Product[]>('/api/v1/products')).data,
-    enabled: Boolean(session) && ['Overview', 'Products', 'Orders', 'Analytics', 'Audit History'].includes(activePage),
+    enabled: Boolean(session) && ['Overview', 'Products', 'Inventory', 'Orders', 'Analytics', 'Audit History'].includes(activePage),
     retry: false,
   })
   const categoriesQuery = useQuery({
@@ -385,7 +398,7 @@ function App() {
   const warehouseQuery = useQuery({
     queryKey: ['warehouses'],
     queryFn: async () => (await API.get<WarehouseRecord[]>('/api/v1/warehouses')).data,
-    enabled: Boolean(session) && ['Overview', 'Products', 'Warehouses', 'Orders', 'Analytics', 'Audit History'].includes(activePage),
+    enabled: Boolean(session) && ['Overview', 'Products', 'Inventory', 'Warehouses', 'Orders', 'Analytics', 'Audit History'].includes(activePage),
     retry: false,
   })
   const ordersQuery = useQuery({
@@ -494,6 +507,41 @@ function App() {
     },
   })
 
+  const adjustInventoryMutation = useMutation({
+    mutationFn: async (payload: { productId: string; warehouseId: string; delta: number }) =>
+      (await API.post('/api/v1/inventory/adjustments', payload)).data,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory-movements'] }),
+      ])
+      setAdjustDelta('')
+      setAdjustError('')
+      setAdjustSuccess('Stock adjustment completed successfully.')
+    },
+    onError: (error: unknown) =>
+      setAdjustError(errorMessage(error, 'Unable to adjust stock.')),
+  })
+
+  const transferInventoryMutation = useMutation({
+    mutationFn: async (payload: {
+      productId: string
+      sourceWarehouseId: string
+      targetWarehouseId: string
+      quantity: number
+    }) => (await API.post('/api/v1/inventory/transfers', payload)).data,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory-movements'] }),
+      ])
+      setTransferQuantity('1')
+      setTransferError('')
+      setTransferSuccess('Warehouse stock transfer completed successfully.')
+    },
+    onError: (error: unknown) =>
+      setTransferError(errorMessage(error, 'Unable to transfer stock.')),
+  })
   const status = statusQuery.isError ? null : statusQuery.data?.status ?? null
   const health = statusQuery.isError ? 'UNAVAILABLE' : statusQuery.data?.health ?? 'UNKNOWN'
   const loading = statusQuery.isFetching
@@ -732,6 +780,101 @@ function App() {
 
         {activePage === 'Inventory' && <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h3 className="text-lg font-bold">Inventory Stock</h3><p className="mt-1 mb-6 text-sm text-slate-500">Current product quantities in each warehouse.</p>
+          <div className="mb-8 grid gap-6 xl:grid-cols-2">
+            <form onSubmit={e => {
+              e.preventDefault()
+              setAdjustError('')
+              setAdjustSuccess('')
+              const delta = Number(adjustDelta)
+              if (!Number.isInteger(delta) || delta === 0) {
+                setAdjustError('Enter a non-zero whole-number adjustment.')
+                return
+              }
+              adjustInventoryMutation.mutate({
+                productId: adjustProductId,
+                warehouseId: adjustWarehouseId,
+                delta,
+              })
+            }} className="rounded-xl border border-blue-200 bg-blue-50/40 p-5">
+              <h4 className="text-base font-bold">Adjust Stock</h4>
+              <p className="mb-4 mt-1 text-sm text-slate-500">Increase or decrease a product's stock in a warehouse.</p>
+              {adjustError && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{adjustError}</p>}
+              {adjustSuccess && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{adjustSuccess}</p>}
+              <div className="space-y-3">
+                <label className="block text-sm font-medium">Product
+                  <select required value={adjustProductId} onChange={e => setAdjustProductId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                    <option value="">Select product</option>
+                    {productQuery.data?.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium">Warehouse
+                  <select required value={adjustWarehouseId} onChange={e => setAdjustWarehouseId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                    <option value="">Select warehouse</option>
+                    {warehouseQuery.data?.filter(w => w.active).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium">Quantity Change
+                  <input required type="number" step="1" value={adjustDelta} onChange={e => setAdjustDelta(e.target.value)} placeholder="Positive to add, negative to remove" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" />
+                </label>
+                <button type="submit" disabled={adjustInventoryMutation.isPending || !productQuery.data?.length || !warehouseQuery.data?.length} className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                  {adjustInventoryMutation.isPending ? 'Adjusting...' : 'Apply Adjustment'}
+                </button>
+              </div>
+            </form>
+
+            <form onSubmit={e => {
+              e.preventDefault()
+              setTransferError('')
+              setTransferSuccess('')
+              if (transferSourceId === transferTargetId) {
+                setTransferError('Source and destination warehouses must be different.')
+                return
+              }
+              const quantity = Number(transferQuantity)
+              if (!Number.isInteger(quantity) || quantity < 1) {
+                setTransferError('Transfer quantity must be a positive whole number.')
+                return
+              }
+              transferInventoryMutation.mutate({
+                productId: transferProductId,
+                sourceWarehouseId: transferSourceId,
+                targetWarehouseId: transferTargetId,
+                quantity,
+              })
+            }} className="rounded-xl border border-violet-200 bg-violet-50/40 p-5">
+              <h4 className="text-base font-bold">Transfer Stock</h4>
+              <p className="mb-4 mt-1 text-sm text-slate-500">Move stock between two warehouses.</p>
+              {transferError && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{transferError}</p>}
+              {transferSuccess && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{transferSuccess}</p>}
+              <div className="space-y-3">
+                <label className="block text-sm font-medium">Product
+                  <select required value={transferProductId} onChange={e => setTransferProductId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                    <option value="">Select product</option>
+                    {productQuery.data?.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium">Source Warehouse
+                  <select required value={transferSourceId} onChange={e => setTransferSourceId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                    <option value="">Select source</option>
+                    {warehouseQuery.data?.filter(w => w.active).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium">Destination Warehouse
+                  <select required value={transferTargetId} onChange={e => setTransferTargetId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+                    <option value="">Select destination</option>
+                    {warehouseQuery.data?.filter(w => w.active).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium">Quantity to Transfer
+                  <input required type="number" min="1" step="1" value={transferQuantity} onChange={e => setTransferQuantity(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3" />
+                </label>
+                <button type="submit" disabled={transferInventoryMutation.isPending || !productQuery.data?.length || !warehouseQuery.data?.length} className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                  {transferInventoryMutation.isPending ? 'Transferring...' : 'Transfer Stock'}
+                </button>
+              </div>
+            </form>
+          </div>
+
           {inventoryQuery.isLoading && <p className="py-10 text-center text-slate-500">Loading inventory...</p>}
           {inventoryQuery.isError && <div role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">Unable to load inventory. Check the backend and try refreshing.</div>}
           {inventoryQuery.isSuccess && inventoryQuery.data.length === 0 && <p className="py-10 text-center text-slate-500">No inventory records found.</p>}
