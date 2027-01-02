@@ -467,3 +467,55 @@ The following endpoints are implemented in the backend controllers.
 - DELETE `/api/v1/warehouses/{id}`
 
 These routes require authentication and the appropriate role-based permissions as configured in the backend.
+
+ADDITIONAL VERIFIED BACKEND ENDPOINTS
+
+Administrative Dashboard
+
+GET /api/v1/admin/dashboard
+Authorization: ADMIN
+
+Inventory Adjustments and Transfers
+
+POST /api/v1/inventory/adjustments
+Authorization: STAFF
+
+POST /api/v1/inventory/transfers
+Authorization: STAFF
+
+Inventory Movement History
+
+GET /api/v1/inventory/movements
+Authorization: VIEWER
+
+Category Management
+
+POST /api/v1/categories
+Authorization: MANAGER
+
+PUT /api/v1/categories/{id}
+Authorization: MANAGER
+
+DELETE /api/v1/categories/{id}
+Authorization: MANAGER
+
+Warehouse Management
+
+POST /api/v1/warehouses
+Authorization: MANAGER
+
+PUT /api/v1/warehouses/{id}
+Authorization: MANAGER
+
+DELETE /api/v1/warehouses/{id}
+Authorization: MANAGER
+
+Product Management
+
+POST /api/v1/products/with-inventory
+Authorization: MANAGER
+
+Inventory Management
+
+GET /api/v1/inventory/warehouse/{warehouseId}
+GET /api/v1/inventory/product/{productId}

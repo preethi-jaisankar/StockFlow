@@ -265,3 +265,21 @@ The following diagram illustrates the StockFlow application architecture and its
 
 ![StockFlow System Architecture](docs/architecture.png)
 
+
+DOCUMENTATION REFERENCES
+
+API Documentation:
+docs/API_DOCUMENTATION.md
+
+System Architecture:
+docs/architecture.md
+
+Database Schema:
+docs/database-schema.md
+
+Technical Documentation:
+docs/STOCKFLOW_TECHNICAL_DOCUMENTATION.md
+
+System Architecture Diagram:
+docs/architecture.png
+

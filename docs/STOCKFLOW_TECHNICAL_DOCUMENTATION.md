@@ -2,7 +2,7 @@ STOCKFLOW
 Technical Project Documentation
 
 Project Name
-StockFlow — Intelligent Inventory & Order Management System
+StockFlow â€” Intelligent Inventory & Order Management System
 
 Author
 Preethi J
@@ -98,7 +98,7 @@ Order Management
 - Restore inventory when an order is cancelled, as implemented in the backend.
 
 Order lifecycle
-PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED
+PENDING â†’ CONFIRMED â†’ PROCESSING â†’ SHIPPED â†’ DELIVERED
 
 Analytics
 - Provide inventory and order-related information through the application analytics functionality.
@@ -259,11 +259,11 @@ docker compose -f .\docker-compose.yml --env-file .\.env.production -p stockflow
 
 Application URL:
 
-http://localhost:8085
+http://localhost:8081
 
 Backend health endpoint:
 
-http://localhost:8085/actuator/health
+http://localhost:8081/actuator/health
 
 Stop the deployment:
 
@@ -287,7 +287,7 @@ npm run build
 
 Health verification:
 
-http://localhost:8085/actuator/health
+http://localhost:8081/actuator/health
 
 10. Repository Structure
 
